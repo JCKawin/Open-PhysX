@@ -546,7 +546,6 @@ class FILEBROWSER_MT_context_menu(FileBrowserMenu, Menu):
         layout.operator("file.next", text="Forward", icon='FORWARD')
         layout.operator("file.parent", text="Go to Parent", icon='FILE_PARENT')
         layout.operator("file.refresh", text="Refresh", icon='FILE_REFRESH')
-        layout.menu("FILEBROWSER_MT_operations_menu")
 
         layout.separator()
 

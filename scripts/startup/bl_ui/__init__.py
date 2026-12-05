@@ -25,7 +25,6 @@ _modules = [
     "properties_data_curve",
     "properties_data_curves",
     "properties_data_empty",
-    "properties_data_grease_pencil",
     "properties_data_light",
     "properties_data_lattice",
     "properties_data_mesh",
@@ -37,7 +36,6 @@ _modules = [
     "properties_data_speaker",
     "properties_data_volume",
     "properties_material",
-    "properties_material_gpencil",
     "properties_object",
     "properties_paint_common",
     "properties_grease_pencil_common",
@@ -92,9 +90,6 @@ _modules = [
 ]
 
 import bpy
-
-if bpy.app.build_options.freestyle:
-    _modules.append("properties_freestyle")
 
 __import__(name=__name__, fromlist=_modules)
 _namespace = globals()

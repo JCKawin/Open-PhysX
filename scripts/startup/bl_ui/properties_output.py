@@ -190,10 +190,6 @@ class RENDER_PT_post_processing(RenderOutputButtonsPanel, Panel):
 
         rd = context.scene.render
 
-        col = layout.column(heading="Pipeline")
-        col.prop(rd, "use_compositing")
-        col.prop(rd, "use_sequencer")
-
         layout.prop(rd, "dither_intensity", text="Dither", slider=True)
 
 
@@ -213,9 +209,6 @@ class RENDER_PT_stamp(RenderOutputButtonsPanel, Panel):
 
         rd = context.scene.render
 
-        if rd.use_sequencer:
-            layout.prop(rd, "metadata_input")
-
         col = layout.column(heading="Include")
         col.prop(rd, "use_stamp_date", text="Date")
         col.prop(rd, "use_stamp_time", text="Time")
@@ -229,9 +222,6 @@ class RENDER_PT_stamp(RenderOutputButtonsPanel, Panel):
         col.prop(rd, "use_stamp_scene", text="Scene")
         col.prop(rd, "use_stamp_marker", text="Marker")
         col.prop(rd, "use_stamp_filename", text="Filename")
-
-        if rd.use_sequencer:
-            col.prop(rd, "use_stamp_sequencer_strip", text="Strip Name")
 
 
 class RENDER_PT_stamp_note(RenderOutputButtonsPanel, Panel):
