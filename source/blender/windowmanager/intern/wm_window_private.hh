@@ -109,10 +109,12 @@ void WM_window_csd_clear_alpha(const wmWindow *win);
  * Radius (in points) of the rounded window corners, matching GNOME's window decorations.
  * Not applied when maximized or full-screen.
  *
+ * Rectangular UI: set to 0 so the OS window frame has sharp corners like the panels.
+ *
  * Shared with GHOST via #GHOST_CSD_Params::corner_radius so the surfaces opaque region
  * excludes the same corners that #WM_window_csd_draw_corner_mask cuts away.
  */
-#define WM_WINDOW_CSD_CORNER_RADIUS 12
+#define WM_WINDOW_CSD_CORNER_RADIUS 0
 
 /**
  * Apply fractional scale for client side decorations.

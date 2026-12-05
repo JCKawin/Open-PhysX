@@ -27,7 +27,6 @@
 #include "BLI_utildefines.hh"
 
 #include "BKE_appdir.hh"
-#include "BKE_blender_version.h"
 #include "BKE_context.hh"
 #include "BKE_preferences.h"
 
@@ -61,26 +60,6 @@ static void wm_block_splash_close(bContext *C, ui::Block *block)
 {
   wmWindow *win = CTX_wm_window(C);
   popup_block_close(C, win, block);
-}
-
-static void wm_block_splash_add_label(ui::Block *block, const char *label, int x, int y)
-{
-  if (!(label && label[0])) {
-    return;
-  }
-
-  block_emboss_set(block, ui::EmbossType::None);
-
-  ui::Button *but = uiDefBut(
-      block, ui::ButtonType::Label, label, 0, y, x, UI_UNIT_Y, nullptr, 0, 0, std::nullopt);
-  button_drawflag_disable(but, ui::BUT_TEXT_LEFT);
-  button_drawflag_enable(but, ui::BUT_TEXT_RIGHT);
-
-  /* Regardless of theme, this text should always be bright white. */
-  uchar color[4] = {255, 255, 255, 255};
-  button_color_set(but, color);
-
-  block_emboss_set(block, ui::EmbossType::Emboss);
 }
 
 #ifndef WITH_HEADLESS
@@ -313,11 +292,6 @@ static ui::Block *wm_block_splash_create(bContext *C, ARegion *region, void * /*
         block, ibuf, 0, 0.5f * U.widget_unit, splash_width, splash_height, nullptr);
 
     button_func_set(but, [block](bContext &C) { wm_block_splash_close(&C, block); });
-
-    wm_block_splash_add_label(block,
-                              BKE_blender_version_string(),
-                              splash_width - 8.0 * UI_SCALE_FAC,
-                              splash_height - 13.0 * UI_SCALE_FAC);
   }
 
   /* Banner image passed through the environment, to overlay on the splash and
@@ -502,9 +476,9 @@ static wmOperatorStatus wm_splash_about_invoke(bContext *C,
 
 void WM_OT_splash_about(wmOperatorType *ot)
 {
-  ot->name = "About Blender";
+  ot->name = "About Open-PhysX";
   ot->idname = "WM_OT_splash_about";
-  ot->description = "Open a window with information about Blender";
+  ot->description = "Open a window with information about Open-PhysX";
 
   ot->invoke = wm_splash_about_invoke;
   ot->poll = WM_operator_winactive;

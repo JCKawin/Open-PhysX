@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "mingw-release",
+      "displayName": "MinGW UCRT64 Release (build-gcc)",
+      "description": "Release build with MSYS2 UCRT64 GCC + Ninja, reusing the existing build-gcc tree.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-gcc",
+      "toolchainFile": "${sourceDir}/build_files/cmake/mingw-ucrt64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "app",
+      "displayName": "Build open-physx.exe",
+      "configurePreset": "mingw-release",
+      "targets": ["blender"]
+    }
+  ]
+}

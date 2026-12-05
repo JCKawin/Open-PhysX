@@ -603,8 +603,116 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
   }
 }
 
+/**
+ * Open-PhysX is a physics workstation: enforce its factory workspace tabs.
+ *
+ * Removes the art-focused factory workspaces (Sculpting, UV Editing, Texture Paint,
+ * Shading, Rendering, Compositing) and ensures "Rigging" and "Simulating" workspaces
+ * exist (cloned from the Layout workspace, so they get a viewport + outliner +
+ * properties + timeline setup).
+ *
+ * Only runs for the default (General) startup, never for app-templates, which
+ * need their own workspaces (e.g. the Sculpting template needs Sculpting).
+ */
+static void blo_update_defaults_workspaces_physics(Main *bmain)
+{
+  static const char *const workspaces_remove[] = {
+      "Sculpting",
+      "UV Editing",
+      "Texture Paint",
+      "Texture Painting",
+      "Shading",
+      "Rendering",
+      "Compositing",
+      "Compositor",
+  };
+
+  /* Collect first: removing while iterating would invalidate the iterator. */
+  WorkSpace *workspaces_to_remove[32];
+  int workspaces_to_remove_num = 0;
+  for (WorkSpace &workspace : bmain->workspaces) {
+    const char *workspace_name = workspace.id.name + 2;
+    for (const char *remove_name : workspaces_remove) {
+      if (STREQ(workspace_name, remove_name)) {
+        if (workspaces_to_remove_num < 32) {
+          workspaces_to_remove[workspaces_to_remove_num++] = &workspace;
+        }
+        break;
+      }
+    }
+  }
+  for (int i = 0; i < workspaces_to_remove_num; i++) {
+    BKE_workspace_remove(bmain, workspaces_to_remove[i]);
+  }
+
+  /* Clone the Layout workspace for the new physics tabs. */
+  WorkSpace *template_workspace = static_cast<WorkSpace *>(
+      BLI_findstring(&bmain->workspaces, "Layout", offsetof(ID, name) + 2));
+  if (template_workspace == nullptr) {
+    template_workspace = bmain->workspaces.first();
+  }
+  if (template_workspace == nullptr || template_workspace->layouts.is_empty()) {
+    return;
+  }
+
+  static const char *const workspaces_add[] = {
+      "Rigging",
+      "Simulating",
+  };
+  const bool is_locked_for_linking = bmain->is_locked_for_linking;
+  bmain->is_locked_for_linking = false;
+  for (const char *new_name : workspaces_add) {
+    if (BLI_findstring(&bmain->workspaces, new_name, offsetof(ID, name) + 2) != nullptr) {
+      continue;
+    }
+    WorkSpace *workspace_new = BKE_workspace_add(bmain, new_name);
+    for (WorkSpaceLayout &layout_src : template_workspace->layouts) {
+      WorkSpaceLayout *layout_new = BKE_workspace_layout_add_from_layout(
+          bmain, *workspace_new, layout_src, LIB_ID_COPY_DEFAULT);
+      BKE_workspace_layout_name_set(workspace_new, layout_new, new_name);
+    }
+  }
+  bmain->is_locked_for_linking = is_locked_for_linking;
+
+  /* Register the new workspaces with already-read windows, mirroring what
+   * BKE_workspace_instance_hook_create() does for existing workspaces when a
+   * window is created. Without hook relations,
+   * BKE_workspace_active_layout_for_workspace_get() below returns null for them.
+   * The previously active workspace/layout is restored afterwards. */
+  for (const char *new_name : workspaces_add) {
+    WorkSpace *workspace_new = static_cast<WorkSpace *>(
+        BLI_findstring(&bmain->workspaces, new_name, offsetof(ID, name) + 2));
+    if (workspace_new == nullptr || workspace_new->layouts.is_empty()) {
+      continue;
+    }
+    WorkSpaceLayout *layout_first = workspace_new->layouts.first();
+    for (wmWindowManager &wm : bmain->wm) {
+      for (wmWindow &win : wm.windows) {
+        WorkSpaceInstanceHook *hook = win.workspace_hook;
+        if (hook == nullptr) {
+          continue;
+        }
+        WorkSpace *active_workspace = BKE_workspace_active_get(hook);
+        WorkSpaceLayout *active_layout = BKE_workspace_active_layout_get(hook);
+        BKE_workspace_active_layout_set(hook, win.winid, workspace_new, layout_first);
+        if (active_workspace != nullptr) {
+          BKE_workspace_active_set(hook, active_workspace);
+          if (active_layout != nullptr) {
+            BKE_workspace_active_layout_set(hook, win.winid, active_workspace, active_layout);
+          }
+        }
+      }
+    }
+  }
+}
+
 void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
 {
+  /* Open-PhysX factory tabs (default startup only, never for app-templates). */
+  if (app_template == nullptr) {
+    blo_update_defaults_workspaces_physics(bmain);
+  }
+
   /* For all app templates. */
   for (WorkSpace &workspace : bmain->workspaces) {
     BLO_update_defaults_workspace(&workspace, app_template);
