@@ -110,8 +110,9 @@ static PyObject *make_builtopts_info()
   SetObjIncref(Py_False);
 #endif
 
-  /* Compositor. */
-  SetObjIncref(Py_True);
+  /* Compositor. The engine was removed; only the scene-effect
+   * bookkeeping stays. */
+  SetObjIncref(Py_False);
 
 #ifdef WITH_CYCLES
   SetObjIncref(Py_True);
