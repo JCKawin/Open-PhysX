@@ -183,3 +183,40 @@ Factory startup exits 0. The largest area is the 3D Viewport. The default cube i
 Rebuild: 1859 Ninja steps. The first pass compiled 1345 of those in 244 seconds; the rest of that rebuild finished in a 124 second continuation. `open-physx.exe` linked. The previous Grease Pencil Stage A rebuild was 3 steps and 6 seconds.
 
 About 67,500 lines removed (495 files in the diff, 47 insertions).
+
+## Post-debloat stabilization pass
+
+Fixes for the dangling references, dead keymap data, and dead UI left behind by the tiers above. Everything was verified with runtime probes that walk the default keymap data and every `layout.menu` / `layout.operator` / popover call in `bl_ui` and `bl_operators` against the registered operators, menus, and panels. Both probes now report nothing.
+
+### Keymap loader (`bl_keymap_utils/io.py`)
+
+- Keymap items whose operator is not registered are skipped (per-idname cache so startup stays fast), and whole keymaps whose `space_type` was removed from the space-type enum are skipped. Keyconfigs saved by the full Blender therefore still load without unknown-operator warnings.
+- `blender_default.py`: live keymaps no longer reference removed things. The Properties editor dropped the sequencer strip-modifier and scene-compositor-effect bindings; Window dropped F2/F8 clip/sequencer switching, the deleted `TOPBAR_MT_file_open_recent` / `SCREEN_MT_user_menu` menus, and the NDOF block; View2D/3D View/Image/Graph/Node/Dopesheet/NLA dropped NDOF bindings (`WITH_INPUT_NDOF` is off); Outliner and Object Mode dropped the deleted `OBJECT_MT_move/link_to_collection` menus; Dope Sheet dropped `grease_pencil.layer_isolate`; Image dropped the mask context menu; the weight sample tool dropped `grease_pencil.weight_sample`.
+- 62 dead keymap functions removed wholesale: every sequencer, clip, mask, and Grease Pencil object-mode map, their tool maps, the sequencer slip / GP fill / primitive / interpolate modal maps, and the mask/sequencer select templates. `km_pen_tool_modal_map` stays - it is the modal map of the curves pen tool.
+
+### Tools (`space_toolsystem_toolbar.py`)
+
+The Grease Pencil object tools (draw, primitives, pen, carver, interpolate, eyedropper) and the image-editor mask tools were still registered while their operators are not; activating one or drawing its settings would fail. Their mode lists (`EDIT/SCULPT/PAINT/WEIGHT/VERTEX_GREASE_PENCIL`, `MASK`) and tool defs are gone, plus the dead sequencer tools panel. Annotations and every other editor keep their tools.
+
+### Live-module UI bugs
+
+- File and context menus drew `TOPBAR_MT_file_open_recent` and `TOPBAR_MT_undo_history`; the file-browser context menu drew `FILEBROWSER_MT_operations_menu`. All three classes were deleted while the draw calls stayed.
+- The 3D View header, tool header, and menu chains carried the full GP object-mode UI; removed, including the four GP tool-settings dispatcher methods and `draw_topbar_grease_pencil_layer_panel` with its call sites. The `if False and ...` hacks from the earlier pass were replaced with real removals.
+- Object menus offered `grease_pencil.bake_grease_pencil_animation` and `grease_pencil.trace_image`; the Dope Sheet header/key/context menus still called GP layer operators; all removed.
+- Dead but still-registered GP classes unregistered and deleted: `VIEW3D_MT_grease_pencil_add` (drew unregistered `object.grease_pencil_add`), the GP select/paint/edit/weight/vertex menus, the GP context-menu panels, the GP header popovers' panel classes, and `VIEW3D_MT_object_collection`.
+
+### Dead module files deleted
+
+Nothing imports them anymore: `properties_compositor`, `properties_data_grease_pencil`, `properties_freestyle`, `properties_mask_common`, `properties_material_gpencil`, `properties_strip`, `properties_strip_modifier`, `space_clip`, `space_sequencer`, `node_add_menu_compositor`. The freestyle conditional import in `bl_ui/__init__.py` went with them. Live modules that imported pieces of these (`space_dopesheet`, `space_topbar`, `space_image`, `properties_render`, `properties_paint_common`, `properties_grease_pencil_common`) were trimmed to what they actually still use.
+
+### Build options
+
+`bpy.app.build_options.compositor_cpu` now reports false; it was hard-coded true after the engine was deleted.
+
+### Verification
+
+- `--background --factory-startup` exits 0; the keymap probe reports zero unregistered references across 2406 keymap items; the UI probe reports zero dangling operator/menu/panel references in `bl_ui` and `bl_operators`.
+- A headless roundtrip script builds a scene with a fluid domain (res 16), cloth + collision, an armature, a material, and a fake-user texture; saves and reloads the `.blend`; all data survives. `ptcache.bake_all` then bakes the fluid without error.
+- Rebuild after the `bpy_app_build_options.cc` change: 3 Ninja steps, `open-physx.exe` linked.
+
+About 12,500 lines removed across the four commits of this pass.
