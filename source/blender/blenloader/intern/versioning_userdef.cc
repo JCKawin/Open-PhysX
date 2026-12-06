@@ -830,6 +830,26 @@ void blo_do_versions_userdef(UserDef *userdef)
 /* #UserDef & #Main happen to have the same struct member. */
 #define USER_VERSION_ATLEAST(ver, subver) MAIN_VERSION_FILE_ATLEAST(userdef, ver, subver)
 
+  /* Open-PhysX renamed its default key configuration preset from "Blender"
+   * to "Open-PhysX" (`WM_KEYCONFIG_STR_DEFAULT`). Preference files written
+   * before the rename still store the old preset name, which no longer
+   * resolves to a file: remap it so the active key configuration keeps
+   * loading. This is an exact-match remap and is safe to run every time. */
+  {
+    const char *replace_table[][2] = {
+        {"Blender", WM_KEYCONFIG_STR_DEFAULT},
+        {"Blender_27x", WM_KEYCONFIG_STR_DEFAULT "_27x"},
+    };
+    const int replace_table_len = ARRAY_SIZE(replace_table);
+
+    BLI_string_replace_table_exact(
+        userdef->keyconfigstr, sizeof(userdef->keyconfigstr), replace_table, replace_table_len);
+    for (wmKeyConfigPref &kpt : userdef->user_keyconfig_prefs) {
+      BLI_string_replace_table_exact(
+          kpt.idname, sizeof(kpt.idname), replace_table, replace_table_len);
+    }
+  }
+
   /* the UserDef struct is not corrected with do_versions() .... ugh! */
   if (userdef->menuthreshold1 == 0) {
     userdef->menuthreshold1 = 5;

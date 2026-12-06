@@ -634,7 +634,21 @@ static void blo_update_defaults_workspaces_physics(Main *bmain)
     const char *workspace_name = workspace.id.name + 2;
     for (const char *remove_name : workspaces_remove) {
       if (STREQ(workspace_name, remove_name)) {
-        if (workspaces_to_remove_num < 32) {
+        /* Never remove a workspace that a window currently has active:
+         * `BKE_workspace_remove()` does not clear the window instance hooks,
+         * leaving `hook->act_workspace` dangling. Factory startup has
+         * "Layout" active, so this is a safety net, not the common path. */
+        bool is_active = false;
+        for (wmWindowManager &wm : bmain->wm) {
+          for (wmWindow &win : wm.windows) {
+            if (win.workspace_hook != nullptr &&
+                BKE_workspace_active_get(win.workspace_hook) == &workspace)
+            {
+              is_active = true;
+            }
+          }
+        }
+        if (!is_active && workspaces_to_remove_num < 32) {
           workspaces_to_remove[workspaces_to_remove_num++] = &workspace;
         }
         break;

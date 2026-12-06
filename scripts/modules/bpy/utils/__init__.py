@@ -854,12 +854,16 @@ def keyconfig_init():
     Initialize and refresh key configurations, called from the Blender
     window manager on startup and refresh.
     """
-    default_config = "Blender"
+    # Use the built-in default key configuration name instead of a hard-coded
+    # preset name: this stays in sync with `WM_KEYCONFIG_STR_DEFAULT` in C++
+    # even when the application (and its keyconfig preset) is renamed.
+    default_config = _bpy.context.window_manager.keyconfigs.default.name
     active_config = _preferences.keymap.active_keyconfig
 
     # Load the default key configuration.
     filepath = preset_find(default_config, "keyconfig")
-    keyconfig_set(filepath)
+    if filepath is not None:
+        keyconfig_set(filepath)
 
     # Set the active key configuration if different.
     if default_config != active_config:
@@ -878,6 +882,11 @@ def keyconfig_set(filepath, *, report=None):
     :type report: Callable[[set[str], str], None] | None
     """
     from os.path import basename, splitext
+
+    if not filepath:
+        if report is not None:
+            report({'ERROR'}, "Key configuration preset not found: {!r}".format(filepath))
+        return False
 
     if _bpy.app.debug_python:
         print("loading preset:", filepath)
