@@ -62,9 +62,6 @@
 
 #include "NOD_composite.hh"
 
-#include "COM_node_group_operation.hh"
-#include "COM_render_context.hh"
-
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_debug.hh"
@@ -89,9 +86,6 @@
 #include "GPU_context.hh"
 #include "WM_api.hh"
 
-#ifdef WITH_FREESTYLE
-#  include "FRS_freestyle.h"
-#endif
 
 /* internal */
 #include "pipeline.hh"
@@ -563,11 +557,6 @@ void RE_FreeAllRender()
   }
 
   RE_FreeInteractiveCompositorRenders();
-
-#ifdef WITH_FREESTYLE
-  /* finalize Freestyle */
-  FRS_exit();
-#endif
 }
 
 void RE_FreeInteractiveCompositorRenders()
@@ -603,10 +592,7 @@ void RE_FreeAllPersistentData()
 
 static void re_gpu_texture_caches_free(Render *re)
 {
-  /* Free persistent compositor that may be using these textures. */
-  if (re->compositor) {
-    RE_compositor_free(*re);
-  }
+  RE_compositor_free(*re);
 
   /* Free textures. */
   if (re->result_has_gpu_texture_caches) {
@@ -794,8 +780,6 @@ void RE_InitState(Render *re,
                   int winy,
                   const rcti *disprect)
 {
-  bool had_freestyle = (re->r.mode & R_EDGE_FRS) != 0;
-
   re->ok = true; /* maybe flag */
 
   re->i.starttime = BLI_time_now_seconds();
@@ -844,12 +828,7 @@ void RE_InitState(Render *re,
   BLI_rw_mutex_lock(&re->resultmutex, THREAD_LOCK_WRITE);
 
   if (re->r.scemode & R_BUTS_PREVIEW) {
-    if (had_freestyle || (re->r.mode & R_EDGE_FRS)) {
-      /* freestyle manipulates render layers so always have to free */
-      render_result_free(re->result);
-      re->result = nullptr;
-    }
-    else if (re->result) {
+    if (re->result) {
       bool have_layer = false;
 
       if (re->single_view_layer[0] == '\0' && re->result->layers.first()) {
@@ -1299,8 +1278,6 @@ static bool scene_has_any_compositor_output(const Scene &scene)
  * The result will be output into a compositing render layer in the render result. */
 static void do_render_compositor(Render *re)
 {
-  bool update_newframe = false;
-
   VectorSet<Scene *> needed_scenes_to_render = get_scenes_that_needs_render_by_compositor(
       *re->pipeline_scene_eval);
 
@@ -1330,9 +1307,6 @@ static void do_render_compositor(Render *re)
 
     BLI_rw_mutex_unlock(&re->resultmutex);
 
-    /* Scene render process already updates animsys. */
-    update_newframe = true;
-
     /* The compositor does not have a group output, skip writing the render result. See
      * R_SKIP_WRITE for more information. */
     if (!scene_has_compositor_output(*re->pipeline_scene_eval)) {
@@ -1354,39 +1328,6 @@ static void do_render_compositor(Render *re)
       /* checks if there are render-result nodes that need scene */
       if ((re->r.scemode & R_SINGLE_LAYER) == 0) {
         do_render_compositor_scenes(re, needed_scenes_to_render);
-      }
-
-      if (!re->display->test_break()) {
-        if (update_newframe) {
-          /* If we have consistent depsgraph now would be a time to update them. */
-        }
-
-        compositor::SideEffectOutputTypes needed_side_effects_outputs =
-            compositor::SideEffectOutputTypes::FileOutputNode;
-        if (!G.background) {
-          needed_side_effects_outputs |= compositor::SideEffectOutputTypes::ViewerNode |
-                                         compositor::SideEffectOutputTypes::NodePreviews;
-        }
-
-        CLOG_STR_INFO(&LOG, "Executing compositor");
-
-        re->i.infostr = IFACE_("Compositing");
-        re->display->stats_draw(&re->i);
-        re->i.infostr = nullptr;
-
-        compositor::RenderContext compositor_render_context;
-        compositor_render_context.is_animation_render = re->flag & R_ANIMATION;
-        for (RenderView &rv : re->result->views) {
-          RE_compositor_execute(render::CompositorInputData(*re,
-                                                            *re->main,
-                                                            *re->pipeline_scene_eval,
-                                                            re->r,
-                                                            rv.name,
-                                                            &compositor_render_context,
-                                                            needed_side_effects_outputs,
-                                                            false));
-        }
-        compositor_render_context.save_file_outputs(re->pipeline_scene_eval);
       }
     }
   }
@@ -2096,71 +2037,6 @@ void RE_RenderFrame(Render *re,
   /* UGLY WARNING */
   G.is_rendering = false;
 }
-
-#ifdef WITH_FREESTYLE
-
-/* Not freestyle specific, currently only used by free-style. */
-static void change_renderdata_engine(Render *re, const char *new_engine)
-{
-  if (!STREQ(re->r.engine, new_engine)) {
-    if (re->engine) {
-      RE_engine_free(re->engine);
-      re->engine = nullptr;
-    }
-    STRNCPY(re->r.engine, new_engine);
-  }
-}
-
-static bool use_eevee_for_freestyle_render(Render *re)
-{
-  RenderEngineType *type = RE_engines_find(re->r.engine);
-  return !(type->flag & RE_USE_CUSTOM_FREESTYLE);
-}
-
-void RE_RenderFreestyleStrokes(Render *re, Main *bmain, Scene *scene, const bool render)
-{
-  if (render_init_from_main(re, &scene->r, bmain, scene, nullptr, nullptr, false, false)) {
-    if (render) {
-      char scene_engine[32];
-      STRNCPY(scene_engine, re->r.engine);
-      if (use_eevee_for_freestyle_render(re)) {
-        change_renderdata_engine(re, RE_engine_id_BLENDER_EEVEE);
-      }
-
-      RE_engine_render(re, false);
-
-      change_renderdata_engine(re, scene_engine);
-    }
-  }
-}
-
-void RE_RenderFreestyleExternal(Render *re)
-{
-  if (re->display->test_break()) {
-    return;
-  }
-
-  FRS_init_stroke_renderer(re);
-
-  for (RenderView &rv : re->result->views) {
-    RE_SetActiveRenderView(re, rv.name);
-
-    FRS_begin_stroke_rendering(re);
-
-    for (ViewLayer &view_layer : re->scene->view_layers) {
-      if ((re->r.scemode & R_SINGLE_LAYER) && !STREQ(view_layer.name, re->single_view_layer)) {
-        continue;
-      }
-
-      if (FRS_is_freestyle_enabled(&view_layer)) {
-        FRS_do_stroke_rendering(re, &view_layer);
-      }
-    }
-
-    FRS_end_stroke_rendering(re);
-  }
-}
-#endif
 
 /** \} */
 

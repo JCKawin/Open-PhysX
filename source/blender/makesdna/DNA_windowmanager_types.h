@@ -152,7 +152,7 @@ struct wmWindowManager {
 #define WM_KEYCONFIG_ARRAY_P(wm) \
   &(wm)->runtime->defaultconf, &(wm)->runtime->addonconf, &(wm)->runtime->userconf
 
-#define WM_KEYCONFIG_STR_DEFAULT "Blender"
+#define WM_KEYCONFIG_STR_DEFAULT "Open-PhysX"
 
 /* IME is win32 and apple only! */
 #if !(defined(WIN32) || defined(__APPLE__)) && !defined(DNA_DEPRECATED)

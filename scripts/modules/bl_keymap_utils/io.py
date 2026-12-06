@@ -230,6 +230,30 @@ def keyconfig_export_as_data(wm, kc, filepath, *, all_keymaps=False):
 # NOTE: unlike export, this runs on startup.
 # Take care making changes that could impact performance.
 
+_operator_registered_cache = {}
+
+
+def _operator_is_registered(idname):
+    """False when the keymap names an operator that is no longer registered."""
+    import bpy
+    result = _operator_registered_cache.get(idname)
+    if result is not None:
+        return result
+    try:
+        module_name, op_name = idname.split(".", 1)
+    except ValueError:
+        return True
+    try:
+        getattr(getattr(bpy.ops, module_name), op_name).get_rna_type()
+    except Exception:
+        result = False
+    else:
+        result = True
+    # Operators don't unregister at runtime, so this cache is never stale.
+    _operator_registered_cache[idname] = result
+    return result
+
+
 def _init_properties_from_data(base_props, base_value):
     assert type(base_value) is list
     for attr, value in base_value:
@@ -240,6 +264,11 @@ def _init_properties_from_data(base_props, base_value):
         else:
             try:
                 setattr(base_props, attr, value)
+            except TypeError as ex:
+                # Enum values for editors that are no longer registered.
+                if "enum" in str(ex) and "not found" in str(ex):
+                    continue
+                print(f"Warning: {ex!r}")
             except AttributeError:
                 print(f"Warning: property '{attr}' not found in item '{base_props.__class__.__name__}'")
             except Exception as ex:
@@ -249,6 +278,8 @@ def _init_properties_from_data(base_props, base_value):
 def keymap_init_from_data(km, km_items, is_modal=False):
     new_fn = getattr(km.keymap_items, "new_modal" if is_modal else "new")
     for (kmi_idname, kmi_args, kmi_data) in km_items:
+        if not is_modal and not _operator_is_registered(kmi_idname):
+            continue
         kmi = new_fn(kmi_idname, **kmi_args)
         if kmi_data is not None:
             if not kmi_data.get("active", True):
@@ -264,8 +295,20 @@ def keyconfig_init_from_data(kc, keyconfig_data):
     # Load data in the format defined above.
     #
     # Runs at load time, keep this fast!
+    import bpy
+    space_type_enum = {
+        item.identifier
+        for item in bpy.types.KeyMap.bl_rna.properties["space_type"].enum_items
+    }
     for (km_name, km_args, km_content) in keyconfig_data:
-        km = kc.keymaps.new(km_name, **km_args)
+        space_type = km_args.get("space_type")
+        if space_type is not None and space_type not in space_type_enum:
+            # Clip and sequencer editors are unregistered. Keep the other maps.
+            continue
+        try:
+            km = kc.keymaps.new(km_name, **km_args)
+        except TypeError:
+            continue
         km_items = km_content["items"]
         # Check here instead of inside 'keymap_init_from_data'
         # because we want to allow both tuple & list types in that case.

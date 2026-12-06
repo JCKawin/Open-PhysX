@@ -4,7 +4,6 @@
 
 from bpy.types import Panel
 from bpy.app.translations import contexts as i18n_contexts
-from bl_ui.properties_grease_pencil_common import GreasePencilSimplifyPanel
 from bl_ui.space_view3d import (
     VIEW3D_PT_shading_lighting,
     VIEW3D_PT_shading_color,
@@ -1165,17 +1164,6 @@ class RENDER_PT_simplify_render(RenderButtonsPanel, Panel):
         col.prop(rd, "simplify_child_particles_render", text="Max Child Particles")
 
 
-class RENDER_PT_simplify_greasepencil(RenderButtonsPanel, Panel, GreasePencilSimplifyPanel):
-    bl_label = "Grease Pencil"
-    bl_parent_id = "RENDER_PT_simplify"
-    COMPAT_ENGINES = {
-        'BLENDER_RENDER',
-        'BLENDER_EEVEE',
-        'BLENDER_WORKBENCH',
-    }
-    bl_options = {'DEFAULT_CLOSED'}
-
-
 class RENDER_PT_hydra_debug(RenderButtonsPanel, Panel):
     bl_label = "Hydra Debug"
     bl_options = {'DEFAULT_CLOSED'}
@@ -1218,7 +1206,6 @@ classes = (
     RENDER_PT_simplify,
     RENDER_PT_simplify_viewport,
     RENDER_PT_simplify_render,
-    RENDER_PT_simplify_greasepencil,
     RENDER_PT_eevee_depth_of_field,
     RENDER_PT_eevee_motion_blur,
     RENDER_PT_eevee_motion_blur_curve,
@@ -1226,13 +1213,7 @@ classes = (
     RENDER_PT_eevee_performance,
     RENDER_PT_eevee_performance_memory,
     RENDER_PT_eevee_performance_viewport,
-    RENDER_PT_eevee_performance_compositor,
-    RENDER_PT_eevee_performance_compositor_denoise_settings,
 
-
-    RENDER_PT_gpencil,
-    RENDER_PT_grease_pencil_viewport,
-    RENDER_PT_grease_pencil_render,
     RENDER_PT_opengl_sampling,
     RENDER_PT_opengl_lighting,
     RENDER_PT_opengl_color,

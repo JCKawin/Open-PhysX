@@ -4,7 +4,6 @@
 
 set(INC
   ../blender/editors/include
-  ../blender/io/usd
   ../blender/makesrna
 )
 
@@ -50,11 +49,6 @@ endif()
 if(WITH_LIBMV)
   list(APPEND INC ../../intern/libmv)
   add_definitions(-DWITH_LIBMV)
-endif()
-
-if(WITH_CYCLES)
-  add_definitions(-DWITH_CYCLES)
-  list(APPEND INC ../../intern/cycles/blender)
 endif()
 
 if(WITH_OPENGL_BACKEND)
@@ -585,6 +579,14 @@ install(
   DIRECTORY ${CMAKE_SOURCE_DIR}/release/datafiles/fonts
   DESTINATION ${TARGETDIR_VER}/datafiles
 )
+
+# Bundled asset libraries (Essentials).
+if(EXISTS ${CMAKE_SOURCE_DIR}/assets)
+  install(
+    DIRECTORY ${CMAKE_SOURCE_DIR}/assets
+    DESTINATION ${TARGETDIR_VER}/datafiles
+  )
+endif()
 
 # localization
 if(WITH_INTERNATIONAL)

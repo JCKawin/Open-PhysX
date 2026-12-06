@@ -28,10 +28,6 @@ if(WITH_IK_ITASC)
   add_subdirectory(itasc)
 endif()
 
-if(WITH_CYCLES)
-  add_subdirectory(cycles)
-endif()
-
 if(WITH_BULLET)
   add_subdirectory(rigidbody)
 endif()
@@ -51,10 +47,6 @@ endif()
 
 if(WITH_UV_SLIM)
   add_subdirectory(slim)
-endif()
-
-if(WITH_QUADRIFLOW)
-  add_subdirectory(quadriflow)
 endif()
 
 if(UNIX AND NOT APPLE)

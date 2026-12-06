@@ -2,13 +2,30 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+import os
+
 import bpy
 from bpy.types import Header, Menu, Panel
+from bpy.utils import previews
 
 from bpy.app.translations import (
     pgettext_iface as iface_,
     contexts as i18n_contexts,
 )
+
+_logo_previews = None
+
+
+def openphysx_logo_icon_id():
+    """Icon id for the Open-PhysX mark, or 0 when the image is missing."""
+    global _logo_previews
+    if _logo_previews is None:
+        _logo_previews = previews.new()
+        logo_path = os.path.join(os.path.dirname(__file__), "openphysx_logo.png")
+        if os.path.exists(logo_path):
+            _logo_previews.load("logo", logo_path, 'IMAGE')
+    logo = _logo_previews.get("logo") if _logo_previews else None
+    return logo.icon_id if logo else 0
 
 
 class TOPBAR_HT_upper_bar(Header):
@@ -112,7 +129,11 @@ class TOPBAR_MT_editor_menus(Menu):
 
         # Allow calling this menu directly (this might not be a header area).
         if getattr(context.area, "show_menus", False):
-            layout.menu("TOPBAR_MT_blender", text="", icon='BLENDER')
+            logo_id = openphysx_logo_icon_id()
+            if logo_id:
+                layout.menu("TOPBAR_MT_blender", text="", icon_value=logo_id)
+            else:
+                layout.menu("TOPBAR_MT_blender", text="", icon='BLENDER')
         else:
             layout.menu("TOPBAR_MT_blender", text="Open-PhysX")
 
@@ -134,7 +155,6 @@ class TOPBAR_MT_blender(Menu):
     def draw(self, _context):
         layout = self.layout
 
-        layout.operator("wm.splash")
         layout.operator("wm.splash_about")
 
         layout.separator()
@@ -164,9 +184,8 @@ class TOPBAR_MT_file(Menu):
         layout = self.layout
 
         layout.operator_context = 'INVOKE_AREA'
-        layout.menu("TOPBAR_MT_file_new", text="New", text_ctxt=i18n_contexts.id_windowmanager, icon='FILE_NEW')
+        layout.operator("wm.read_homefile", text="New", icon='FILE_NEW')
         layout.operator("wm.open_mainfile", text="Open...", icon='FILE_FOLDER')
-        layout.menu("TOPBAR_MT_file_open_recent")
         layout.operator("wm.revert_mainfile")
         layout.menu("TOPBAR_MT_file_recover")
 
@@ -245,47 +264,13 @@ class TOPBAR_MT_file_new(Menu):
 
     @staticmethod
     def draw_ex(layout, _context, *, use_splash=False, use_more=False):
-        layout.operator_context = 'INVOKE_DEFAULT'
-
-        # Limit number of templates in splash screen, spill over into more menu.
-        paths = TOPBAR_MT_file_new.app_template_paths()
-        splash_limit = 6
-
-        if use_splash:
-            show_more = len(paths) > (splash_limit - 1)
-            if show_more:
-                paths = paths[:splash_limit - 2]
-        elif use_more:
-            paths = paths[splash_limit - 2:]
-            show_more = False
-        else:
-            show_more = False
-
-        # Draw application templates.
-        if not use_more:
-            props = layout.operator("wm.read_homefile", text="General", icon='FILE_NEW')
-            props.app_template = ""
-
-        for d in paths:
-            icon = 'FILE_NEW'
-            # Set icon per template.
-            if d == "2D_Animation":
-                icon = 'GREASEPENCIL_LAYER_GROUP'
-            elif d == "Sculpting":
-                icon = 'SCULPTMODE_HLT'
-            elif d == "Storyboarding":
-                icon = 'GREASEPENCIL'
-            elif d == "VFX":
-                icon = 'TRACKER'
-            elif d == "Video_Editing":
-                icon = 'SEQUENCE'
-            props = layout.operator("wm.read_homefile", text=bpy.path.display_name(iface_(d)), icon=icon)
-            props.app_template = d
-
+        # Video Editing, VFX, 2D Animation, Sculpting, and Storyboarding
+        # templates are not offered. New always opens the general layout.
+        if use_more:
+            return
         layout.operator_context = 'EXEC_DEFAULT'
-
-        if show_more:
-            layout.menu("TOPBAR_MT_templates_more", text="More...")
+        props = layout.operator("wm.read_homefile", text="General", icon='FILE_NEW')
+        props.app_template = ""
 
     def draw(self, context):
         TOPBAR_MT_file_new.draw_ex(self.layout, context)
@@ -324,7 +309,7 @@ class TOPBAR_MT_file_defaults(Menu):
         layout.operator("wm.save_homefile")
         if app_template:
             display_name = bpy.path.display_name(iface_(app_template))
-            props = layout.operator("wm.read_factory_settings", text="Load Factory Blender Settings")
+            props = layout.operator("wm.read_factory_settings", text="Load Factory Settings")
             props.app_template = app_template
             props = layout.operator(
                 "wm.read_factory_settings",
@@ -508,11 +493,6 @@ class TOPBAR_MT_render(Menu):
         layout = self.layout
 
         rd = context.scene.render
-        scene = context.scene
-        seq_scene = context.sequencer_scene
-        strips = getattr(context, "strips", ())
-
-        can_render_seq = seq_scene and seq_scene.render.use_sequencer and strips
 
         layout.operator("render.render", text="Render Image", icon='RENDER_STILL').use_viewport = True
         props = layout.operator("render.render", text="Render Animation", icon='RENDER_ANIMATION')
@@ -520,18 +500,6 @@ class TOPBAR_MT_render(Menu):
         props.use_viewport = True
 
         layout.separator()
-
-        if can_render_seq and (seq_scene != scene):
-            props = layout.operator("render.render", text="Render Sequencer Image", icon='RENDER_STILL')
-            props.use_viewport = True
-            props.use_sequencer_scene = True
-
-            props = layout.operator("render.render", text="Render Sequencer Animation", icon='RENDER_ANIMATION')
-            props.animation = True
-            props.use_viewport = True
-            props.use_sequencer_scene = True
-
-            layout.separator()
 
         layout.operator("sound.mixdown", text="Render Audio...")
 
@@ -555,7 +523,6 @@ class TOPBAR_MT_edit(Menu):
 
         layout.operator("ed.undo", icon='LOOP_BACK')
         layout.operator("ed.redo", icon='LOOP_FORWARDS')
-        layout.menu("TOPBAR_MT_undo_history")
 
         layout.separator()
 
@@ -652,9 +619,6 @@ class TOPBAR_MT_help(Menu):
         show_developer = context.preferences.view.show_developer_ui
 
         layout.operator("wm.url_open_preset", text="Manual", icon='URL').type = 'MANUAL'
-        layout.operator("wm.url_open", text="Support").url = "https://www.blender.org/support"
-        layout.operator("wm.url_open", text="User Communities").url = "https://www.blender.org/community/"
-        layout.operator("wm.url_open", text="Get Involved").url = "https://www.blender.org/get-involved/"
         layout.operator("wm.url_open_preset", text="Release Notes").type = 'RELEASE_NOTES'
 
         layout.separator()
@@ -682,9 +646,8 @@ class TOPBAR_MT_file_context_menu(Menu):
         layout = self.layout
 
         layout.operator_context = 'INVOKE_AREA'
-        layout.menu("TOPBAR_MT_file_new", text="New", text_ctxt=i18n_contexts.id_windowmanager, icon='FILE_NEW')
+        layout.operator("wm.read_homefile", text="New", icon='FILE_NEW')
         layout.operator("wm.open_mainfile", text="Open...", icon='FILE_FOLDER')
-        layout.menu("TOPBAR_MT_file_open_recent")
 
         layout.separator()
 
@@ -864,31 +827,6 @@ class TOPBAR_PT_name_marker(Panel):
         row.prop(marker, "name", text="")
 
 
-class TOPBAR_PT_grease_pencil_layers(Panel):
-    bl_space_type = 'VIEW_3D'
-    bl_region_type = 'HEADER'
-    bl_label = "Layers"
-    bl_ui_units_x = 14
-
-    @classmethod
-    def poll(cls, context):
-        object = context.object
-        if object is None:
-            return False
-        if object.type != 'GREASEPENCIL':
-            return False
-
-        return True
-
-    def draw(self, context):
-        from .properties_data_grease_pencil import DATA_PT_grease_pencil_layers
-
-        layout = self.layout
-        grease_pencil = context.object.data
-
-        DATA_PT_grease_pencil_layers.draw_settings(layout, grease_pencil)
-
-
 classes = (
     TOPBAR_HT_upper_bar,
     TOPBAR_MT_file_context_menu,
@@ -917,7 +855,6 @@ classes = (
     TOPBAR_PT_gpencil_primitive,
     TOPBAR_PT_name,
     TOPBAR_PT_name_marker,
-    TOPBAR_PT_grease_pencil_layers,
 )
 
 if __name__ == "__main__":  # only for live edit.

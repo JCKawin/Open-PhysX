@@ -2482,7 +2482,6 @@ elseif(WITH_CYCLES_STANDALONE OR WITH_CYCLES_HYDRA_RENDER_DELEGATE)
   add_subdirectory(intern/libc_compat)
   add_subdirectory(intern/sky)
 
-  add_subdirectory(intern/cycles)
   if(WITH_CUDA_DYNLOAD)
     add_subdirectory(extern/cuew)
   endif()
@@ -2503,6 +2502,9 @@ add_subdirectory(tests)
 
 if(WITH_BLENDER)
   add_subdirectory(source/creator)
+
+  # Bundled asset library (Essentials) for development builds.
+  include(build_files/cmake/blender_assets.cmake)
 endif()
 
 

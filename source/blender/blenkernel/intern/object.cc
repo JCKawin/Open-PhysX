@@ -1419,7 +1419,12 @@ void BKE_object_modifier_set_active(Object *ob, ModifierData *md)
   }
 
   if (md != nullptr) {
-    BLI_assert(BLI_findindex(&ob->modifiers, md) != -1);
+    /* UI callbacks can hold a pointer to a modifier that has since been removed
+     * (the modifier panel dropdown can apply and delete it). Writing through
+     * such a pointer would corrupt memory, so ignore unknown modifiers. */
+    if (BLI_findindex(&ob->modifiers, md) == -1) {
+      return;
+    }
     md->flag |= eModifierFlag_Active;
   }
 }

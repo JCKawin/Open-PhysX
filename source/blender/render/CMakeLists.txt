@@ -6,9 +6,6 @@
 set(INC
   PUBLIC .
   intern
-  ../compositor
-  ../compositor/cached_resources
-  ../compositor/derived_resources
   ../functions
   ../draw/intern
   ../gpu/intern
@@ -63,7 +60,6 @@ set(LIB
   PRIVATE bf::imbuf
   PRIVATE bf::imbuf::movie
   PRIVATE bf::intern::guardedalloc
-  bf_compositor
   bf_imbuf_openexr
   PRIVATE bf::intern::atomic
   PRIVATE bf::intern::clog
@@ -77,16 +73,6 @@ if(WITH_PYTHON)
   list(APPEND INC
     ../python
   )
-endif()
-
-if(WITH_FREESTYLE)
-  list(APPEND INC
-    ../freestyle
-  )
-  list(APPEND LIB
-    bf_freestyle
-  )
-  add_definitions(-DWITH_FREESTYLE)
 endif()
 
 if(WITH_HYDRA)

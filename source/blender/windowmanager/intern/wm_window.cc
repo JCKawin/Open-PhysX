@@ -49,7 +49,6 @@
 #include "BLT_translation.hh"
 
 #include "BKE_autoexec.hh"
-#include "BKE_blender_version.h"
 #include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_icons.hh"
@@ -681,8 +680,7 @@ static void wm_window_title_text(wmWindowManager *wm,
     win_title.append(project->get_name());
   }
 
-  win_title.append(StringRef(" — " OPENPHYSX_APP_NAME " "));
-  win_title.append(StringRef(BKE_blender_version_string()));
+  win_title.append(StringRef(" — " OPENPHYSX_APP_NAME));
 }
 
 static void wm_window_title_state_refresh(wmWindowManager *wm, wmWindow *win)

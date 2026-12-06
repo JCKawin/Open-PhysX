@@ -316,7 +316,17 @@ static void modifier_ops_extra_draw(bContext *C, ui::Layout *layout, void *md_v)
 static void modifier_active_func(bContext *C, void *ob_v, void *md_v)
 {
   Object *ob = static_cast<Object *>(ob_v);
-  BKE_object_modifier_set_active(ob, static_cast<ModifierData *>(md_v));
+  ModifierData *md = static_cast<ModifierData *>(md_v);
+
+  /* The modifier may have been removed since the panel was drawn. For example
+   * "Apply" in the panel's own dropdown menu deletes it, and the click that
+   * closed the menu can still reach this header callback. Never dereference a
+   * pointer that is no longer part of the object's modifier list. */
+  if (BLI_findindex(&ob->modifiers, md) == -1) {
+    return;
+  }
+
+  BKE_object_modifier_set_active(ob, md);
   WM_event_add_notifier(C, NC_OBJECT | ND_MODIFIER, ob);
 }
 

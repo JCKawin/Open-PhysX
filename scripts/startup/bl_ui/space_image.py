@@ -905,22 +905,6 @@ class IMAGE_HT_header(Header):
 
         layout.template_ID(sima, "image", new="image.new", open="image.open")
 
-        if show_maskedit:
-            layout.template_ID(sima, "mask", new="mask.new")
-            layout.prop(sima, "pivot_point", icon_only=True)
-
-            row = layout.row(align=True)
-            row.prop(tool_settings, "use_proportional_edit_mask", text="", icon_only=True)
-            sub = row.row(align=True)
-            sub.active = tool_settings.use_proportional_edit_mask
-            sub.prop_with_popover(
-                tool_settings,
-                "proportional_edit_falloff",
-                text="",
-                icon_only=True,
-                panel="IMAGE_PT_proportional_edit",
-            )
-
         if not show_render:
             layout.prop(sima, "use_image_pin", text="", emboss=False)
 
@@ -945,13 +929,6 @@ class IMAGE_HT_header(Header):
             layout.prop_search(mesh.uv_layers, "active", mesh, "uv_layers", text="", icon='GROUP_UVS')
 
         if ima:
-            seq_scene = context.sequencer_scene
-            scene = context.scene
-
-            if show_render and seq_scene and (seq_scene != scene):
-                row = layout.row()
-                row.prop(sima, "show_sequencer_scene", text="")
-
             if ima.is_stereo_3d:
                 row = layout.row()
                 row.prop(sima, "show_stereo_3d", text="")
@@ -980,9 +957,6 @@ class IMAGE_MT_editor_menus(Menu):
 
         if show_uvedit:
             layout.menu("IMAGE_MT_select")
-        if show_maskedit:
-            layout.menu("MASK_MT_select")
-
         if ima and ima.is_dirty:
             # Show "*" to the left for consistency with unsaved files in the title bar.
             layout.menu("IMAGE_MT_image", text="* Image")
@@ -991,68 +965,6 @@ class IMAGE_MT_editor_menus(Menu):
 
         if show_uvedit:
             layout.menu("IMAGE_MT_uvs")
-        if show_maskedit:
-            layout.menu("MASK_MT_add")
-            layout.menu("MASK_MT_mask")
-
-
-class IMAGE_MT_mask_context_menu(Menu):
-    bl_label = "Mask"
-
-    @classmethod
-    def poll(cls, context):
-        sima = context.space_data
-        return sima.show_maskedit
-
-    def draw(self, context):
-        layout = self.layout
-        from .properties_mask_common import draw_mask_context_menu
-        draw_mask_context_menu(layout, context)
-
-
-# -----------------------------------------------------------------------------
-# Mask (similar code in space_clip.py, keep in sync)
-# note! - panel placement does _not_ fit well with image panels... need to fix.
-
-from bl_ui.properties_mask_common import (
-    MASK_PT_mask,
-    MASK_PT_layers,
-    MASK_PT_spline,
-    MASK_PT_point,
-    MASK_PT_animation,
-    MASK_PT_display,
-)
-
-
-class IMAGE_PT_mask(MASK_PT_mask, Panel):
-    bl_space_type = 'IMAGE_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "Mask"
-
-
-class IMAGE_PT_mask_layers(MASK_PT_layers, Panel):
-    bl_space_type = 'IMAGE_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "Mask"
-
-
-class IMAGE_PT_active_mask_spline(MASK_PT_spline, Panel):
-    bl_space_type = 'IMAGE_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "Mask"
-
-
-class IMAGE_PT_active_mask_point(MASK_PT_point, Panel):
-    bl_space_type = 'IMAGE_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "Mask"
-
-
-class IMAGE_PT_mask_animation(MASK_PT_animation, Panel):
-    bl_space_type = 'IMAGE_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "Mask"
-
 
 # --- end mask ---
 
@@ -1801,18 +1713,6 @@ class IMAGE_PT_overlay_render_guides(Panel):
         subrow.prop(overlay, "passepartout_alpha", text="Passepartout")
 
 
-class IMAGE_PT_overlay_mask(MASK_PT_display, Panel):
-    bl_space_type = 'IMAGE_EDITOR'
-    bl_region_type = 'HEADER'
-    bl_parent_id = "IMAGE_PT_overlay"
-
-    @classmethod
-    def poll(cls, context):
-        si = context.space_data
-
-        return si.mode == 'MASK'
-
-
 # Grease Pencil properties
 class IMAGE_PT_annotation(AnnotationDataPanel, Panel):
     bl_space_type = 'IMAGE_EDITOR'
@@ -1857,7 +1757,6 @@ classes = (
     IMAGE_MT_uvs_unwrap,
     IMAGE_MT_uvs_select_mode,
     IMAGE_MT_uvs_context_menu,
-    IMAGE_MT_mask_context_menu,
     IMAGE_MT_pivot_pie,
     IMAGE_MT_uvs_snap_pie,
     IMAGE_MT_view_pie,
@@ -1865,11 +1764,6 @@ classes = (
     IMAGE_HT_header,
     IMAGE_MT_editor_menus,
     IMAGE_PT_active_tool,
-    IMAGE_PT_mask,
-    IMAGE_PT_mask_layers,
-    IMAGE_PT_active_mask_spline,
-    IMAGE_PT_active_mask_point,
-    IMAGE_PT_mask_animation,
     IMAGE_PT_snapping,
     IMAGE_PT_proportional_edit,
     IMAGE_PT_image_properties,
@@ -1908,7 +1802,7 @@ classes = (
     IMAGE_PT_overlay_uv_display,
     IMAGE_PT_overlay_image,
     IMAGE_PT_overlay_render_guides,
-    IMAGE_PT_overlay_mask,
+
     IMAGE_AST_brush_paint,
 )
 

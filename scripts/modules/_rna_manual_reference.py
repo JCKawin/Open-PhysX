@@ -2767,7 +2767,6 @@ url_manual_mapping = (
     ("bpy.ops.object.constraints_clear*", "scene_layout/object/editing/constraints.html#bpy-ops-object-constraints-clear"),
     ("bpy.ops.object.grease_pencil_add*", "grease_pencil/primitives.html#bpy-ops-object-grease-pencil-add"),
     ("bpy.ops.object.material_slot_add*", "render/materials/assignment.html#bpy-ops-object-material-slot-add"),
-    ("bpy.ops.object.quadriflow_remesh*", "modeling/meshes/retopology.html#bpy-ops-object-quadriflow-remesh"),
     ("bpy.ops.object.shade_auto_smooth*", "scene_layout/object/editing/shading.html#bpy-ops-object-shade-auto-smooth"),
     ("bpy.ops.object.vertex_group_copy*", "modeling/meshes/properties/vertex_groups/vertex_groups.html#bpy-ops-object-vertex-group-copy"),
     ("bpy.ops.object.vertex_group_lock*", "sculpt_paint/weight_paint/editing.html#bpy-ops-object-vertex-group-lock"),

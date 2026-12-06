@@ -222,9 +222,8 @@ void region_button_sections_draw(const ARegion *region,
                                  const int /*ThemeColorID*/ colorid,
                                  const ButtonSectionsAlign align)
 {
-  const float aspect = BLI_rctf_size_x(&region->v2d.cur) /
-                       (BLI_rcti_size_x(&region->v2d.mask) + 1);
-  const float corner_radius = 4.0f * UI_SCALE_FAC / aspect;
+  /* Rectangular UI: no rounded corners. */
+  const float corner_radius = 0.0f;
 
   const Vector<rcti> section_bounds = button_section_bounds_calc(region, true);
 
@@ -235,8 +234,8 @@ void region_button_sections_draw(const ARegion *region,
                                              section_bounds,
                                              ThemeColorID(colorid),
                                              align,
-                                             /* Slightly bigger corner radius, looks better. */
-                                             corner_radius + 1);
+                                             /* Rectangular UI: no rounded corners. */
+                                             0.0f);
   }
 }
 

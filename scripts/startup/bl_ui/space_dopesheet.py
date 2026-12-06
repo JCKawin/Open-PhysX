@@ -9,13 +9,6 @@ from bpy.types import (
     Panel,
 )
 
-from bl_ui.properties_data_grease_pencil import (
-    GreasePencil_LayerMaskPanel,
-    GreasePencil_LayerTransformPanel,
-    GreasePencil_LayerRelationsPanel,
-    GreasePencil_LayerAdjustmentsPanel,
-    GreasePencil_LayerDisplayPanel,
-)
 from bl_ui.space_time import playback_controls
 from bl_ui.properties_data_mesh import draw_shape_key_properties
 
@@ -232,28 +225,6 @@ class DOPESHEET_HT_editor_buttons:
         if st.mode in {'ACTION', 'SHAPEKEY'} and context.object:
             layout.separator_spacer()
             cls._draw_action_selector(context, layout)
-
-        # Layer management
-        if st.mode == 'GPENCIL':
-            ob = context.active_object
-
-            enable_but = ob is not None and ob.type == 'GREASEPENCIL'
-
-            row = layout.row(align=True)
-            row.enabled = enable_but
-            row.operator("grease_pencil.layer_add", icon='ADD', text="")
-            row.operator("grease_pencil.layer_remove", icon='REMOVE', text="")
-            row.menu("GREASE_PENCIL_MT_grease_pencil_add_layer_extra", icon='DOWNARROW_HLT', text="")
-
-            row = layout.row(align=True)
-            row.enabled = enable_but
-            row.operator("anim.channels_move", icon='TRIA_UP', text="").direction = 'UP'
-            row.operator("anim.channels_move", icon='TRIA_DOWN', text="").direction = 'DOWN'
-
-            row = layout.row(align=True)
-            row.enabled = enable_but
-            row.operator("grease_pencil.layer_isolate", icon='RESTRICT_VIEW_ON', text="").affect_visibility = True
-            row.operator("grease_pencil.layer_isolate", icon='LOCKED', text="").affect_visibility = False
 
         layout.separator_spacer()
 
@@ -681,9 +652,6 @@ class DOPESHEET_MT_key(Menu):
 
         layout.separator()
 
-        if ob and ob.type == 'GREASEPENCIL':
-            layout.operator("grease_pencil.delete_breakdown")
-
         layout.separator()
         layout.operator_menu_enum("action.keyframe_type", "type", text="Keyframe Type")
         layout.operator_menu_enum("action.handle_type", "type", text="Handle Type")
@@ -866,10 +834,6 @@ class DOPESHEET_MT_context_menu(Menu):
             layout.operator_menu_enum("action.interpolation_type", "type", text="Interpolation Mode")
             layout.operator_menu_enum("action.easing_type", "type", text="Easing Mode")
 
-        if st.mode == 'GPENCIL':
-            layout.separator()
-            layout.operator("grease_pencil.delete_breakdown")
-
         layout.separator()
 
         layout.operator_menu_enum("action.mirror", "type", text="Mirror")
@@ -950,95 +914,6 @@ class DOPESHEET_MT_snap_pie(Menu):
         pie.operator("action.snap", text="Selection to Nearest Marker").type = 'NEAREST_MARKER'
 
 
-class GreasePencilLayersDopeSheetPanel:
-    bl_space_type = 'DOPESHEET_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "View"
-
-    @classmethod
-    def poll(cls, context):
-        st = context.space_data
-        ob = context.object
-        if st.mode != 'GPENCIL' or ob is None or ob.type != 'GREASEPENCIL':
-            return False
-
-        grease_pencil = ob.data
-        active_layer = grease_pencil.layers.active
-        if active_layer:
-            return True
-
-        return False
-
-
-class DOPESHEET_PT_grease_pencil_mode(GreasePencilLayersDopeSheetPanel, Panel):
-    bl_label = "Layer"
-
-    def draw(self, context):
-        layout = self.layout
-        layout.use_property_split = True
-        layout.use_property_decorate = False
-
-        ob = context.object
-        grease_pencil = ob.data
-        active_layer = grease_pencil.layers.active
-
-        if active_layer:
-            row = layout.row(align=True)
-            row.prop(active_layer, "blend_mode", text="Blend")
-
-            row = layout.row(align=True)
-            row.prop(active_layer, "opacity", text="Opacity", slider=True)
-
-            row = layout.row(align=True)
-            row.prop(active_layer, "use_lights", text="Lights")
-
-
-class DOPESHEET_PT_grease_pencil_layer_masks(GreasePencilLayersDopeSheetPanel, GreasePencil_LayerMaskPanel, Panel):
-    bl_label = "Masks"
-    bl_parent_id = "DOPESHEET_PT_grease_pencil_mode"
-    bl_options = {'DEFAULT_CLOSED'}
-
-
-class DOPESHEET_PT_grease_pencil_layer_transform(
-        GreasePencilLayersDopeSheetPanel,
-        GreasePencil_LayerTransformPanel,
-        Panel,
-):
-    bl_label = "Transform"
-    bl_parent_id = "DOPESHEET_PT_grease_pencil_mode"
-    bl_options = {'DEFAULT_CLOSED'}
-
-
-class DOPESHEET_PT_grease_pencil_layer_relations(
-        GreasePencilLayersDopeSheetPanel,
-        GreasePencil_LayerRelationsPanel,
-        Panel,
-):
-    bl_label = "Relations"
-    bl_parent_id = "DOPESHEET_PT_grease_pencil_mode"
-    bl_options = {'DEFAULT_CLOSED'}
-
-
-class DOPESHEET_PT_grease_pencil_layer_adjustments(
-        GreasePencilLayersDopeSheetPanel,
-        GreasePencil_LayerAdjustmentsPanel,
-        Panel,
-):
-    bl_label = "Adjustments"
-    bl_parent_id = "DOPESHEET_PT_grease_pencil_mode"
-    bl_options = {'DEFAULT_CLOSED'}
-
-
-class DOPESHEET_PT_grease_pencil_layer_display(
-        GreasePencilLayersDopeSheetPanel,
-        GreasePencil_LayerDisplayPanel,
-        Panel,
-):
-    bl_label = "Display"
-    bl_parent_id = "DOPESHEET_PT_grease_pencil_mode"
-    bl_options = {'DEFAULT_CLOSED'}
-
-
 class DOPESHEET_PT_ShapeKey(Panel):
     bl_space_type = 'DOPESHEET_EDITOR'
     bl_region_type = 'UI'
@@ -1116,12 +991,6 @@ classes = (
     DOPESHEET_PT_action_slot,
     DOPESHEET_PT_custom_props_action,
     DOPESHEET_PT_snapping,
-    DOPESHEET_PT_grease_pencil_mode,
-    DOPESHEET_PT_grease_pencil_layer_masks,
-    DOPESHEET_PT_grease_pencil_layer_transform,
-    DOPESHEET_PT_grease_pencil_layer_adjustments,
-    DOPESHEET_PT_grease_pencil_layer_relations,
-    DOPESHEET_PT_grease_pencil_layer_display,
     DOPESHEET_PT_ShapeKey,
 
     DOPESHEET_PT_overlay,

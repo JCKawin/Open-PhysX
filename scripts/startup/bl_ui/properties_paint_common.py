@@ -1778,62 +1778,6 @@ def brush_basic_texpaint_settings(layout, context, brush, *, compact=False):
     )
 
 
-def brush_basic__draw_color_selector(context, layout, brush, gp_settings):
-    tool_settings = context.scene.tool_settings
-    settings = tool_settings.gpencil_paint
-    ma = gp_settings.material
-
-    row = layout.row(align=True)
-    if not gp_settings.use_material_pin:
-        ma = context.object.active_material
-    icon_id = 0
-    txt_ma = ""
-    if ma:
-        ma.id_data.preview_ensure()
-        if ma.id_data.preview:
-            icon_id = ma.id_data.preview.icon_id
-            txt_ma = ma.name
-            maxw = 25
-            if len(txt_ma) > maxw:
-                txt_ma = txt_ma[:maxw - 5] + '..' + txt_ma[-3:]
-
-    sub = row.row(align=True)
-    sub.enabled = not gp_settings.use_material_pin
-    sub.ui_units_x = 8
-    sub.popover(
-        panel="TOPBAR_PT_grease_pencil_materials",
-        text=txt_ma,
-        translate=False,
-        icon_value=icon_id,
-    )
-
-    row.prop(gp_settings, "use_material_pin", text="")
-
-    if brush.gpencil_brush_type in {'DRAW', 'FILL'}:
-        row.separator(factor=1.0)
-        sub_row = row.row(align=True)
-        pin_draw_mode = gp_settings.pin_draw_mode
-        sub_row.enabled = not pin_draw_mode
-        if pin_draw_mode:
-            sub_row.prop_enum(gp_settings, "brush_draw_mode", 'MATERIAL', text="", icon='MATERIAL')
-            sub_row.prop_enum(gp_settings, "brush_draw_mode", 'VERTEXCOLOR', text="", icon='VPAINT_HLT')
-        else:
-            sub_row.prop_enum(settings, "color_mode", 'MATERIAL', text="", icon='MATERIAL')
-            sub_row.prop_enum(settings, "color_mode", 'VERTEXCOLOR', text="", icon='VPAINT_HLT')
-
-        show_vertex_color = ((not pin_draw_mode) and settings.color_mode == 'VERTEXCOLOR') or \
-            (pin_draw_mode and gp_settings.brush_draw_mode == 'VERTEXCOLOR')
-
-        if show_vertex_color:
-            sub_row = row.row(align=True)
-            sub_row.enabled = show_vertex_color
-            sub_row.scale_x = 0.8
-            ups = settings.unified_paint_settings
-            prop_owner = ups if brush.use_unified_color else brush
-            sub_row.prop_with_popover(prop_owner, "color", text="", panel="TOPBAR_PT_grease_pencil_vertex_color")
-        row.prop(gp_settings, "pin_draw_mode", text="")
-
-
 def brush_basic_grease_pencil_paint_settings(layout, context, brush, props, *, compact=False):
     gp_settings = brush.gpencil_settings
     paint = context.tool_settings.gpencil_paint
