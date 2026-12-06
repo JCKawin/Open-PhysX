@@ -220,3 +220,10 @@ Nothing imports them anymore: `properties_compositor`, `properties_data_grease_p
 - Rebuild after the `bpy_app_build_options.cc` change: 3 Ninja steps, `open-physx.exe` linked.
 
 About 12,500 lines removed across the four commits of this pass.
+
+## Navigation and modifier-apply fixes
+
+- The keyconfig preset rename (`Blender.py` -> `Open-PhysX.py`) left `bpy.utils.keyconfig_init()` looking for the old name, so the Python keymap never loaded at GUI startup and the 3D Viewport had no mouse navigation. The loader now uses the built-in default keyconfig name, `keyconfig_set()` tolerates a missing preset, and user preferences are remapped from the old names on load.
+- Applying a modifier from the panel dropdown aborted the app with `BKE_object_modifier_set_active(): BLI_findindex(...) != -1`. The panel header click callback could still run after the dropdown's Apply had freed the modifier. Both the callback and the BKE function now ignore modifiers that are no longer part of the object.
+- The bundled asset library was never copied into the runtime resources, so the Essentials library was missing: the asset-based Array modifier, brush assets, geometry-node assets, and the pose library did nothing. `build_files/cmake/blender_assets.cmake` now copies `assets/` to `<build>/bin/<version>/datafiles/assets`, the `blender` target depends on it, and the install rules include it.
+- `CMakePresets.json` now carries the lite configuration itself; previously a preset-based reconfigure flipped deleted features (Cycles, USD, Embree, ...) back on and configuration failed.
