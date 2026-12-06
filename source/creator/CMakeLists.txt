@@ -580,6 +580,14 @@ install(
   DESTINATION ${TARGETDIR_VER}/datafiles
 )
 
+# Bundled asset libraries (Essentials).
+if(EXISTS ${CMAKE_SOURCE_DIR}/assets)
+  install(
+    DIRECTORY ${CMAKE_SOURCE_DIR}/assets
+    DESTINATION ${TARGETDIR_VER}/datafiles
+  )
+endif()
+
 # localization
 if(WITH_INTERNATIONAL)
   set(_locale_dir "${CMAKE_SOURCE_DIR}/locale")

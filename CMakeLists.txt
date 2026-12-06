@@ -2502,6 +2502,9 @@ add_subdirectory(tests)
 
 if(WITH_BLENDER)
   add_subdirectory(source/creator)
+
+  # Bundled asset library (Essentials) for development builds.
+  include(build_files/cmake/blender_assets.cmake)
 endif()
 
 
